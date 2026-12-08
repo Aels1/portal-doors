@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "portaldoors",
+  "version": "${version}",
+  "name": "Portal Doors",
+  "description": "Pairs of doors that lead to each other.",
+  "license": "All-Rights-Reserved",
+  "icon": "assets/portaldoors/textures/item/linked_door.png",
+  "environment": "*",
+  "entrypoints": { "main": ["portaldoors.PortalDoors"] },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

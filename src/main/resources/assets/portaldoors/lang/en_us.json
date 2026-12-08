@@ -1,0 +1,8 @@
+{
+  "block.portaldoors.linked_door": "Linked Door",
+  "gamerule.portaldoors.instant_travel": "Linked doors travel instantly",
+  "portaldoors.waiting": "This door is waiting. Place a second Linked Door to pair them.",
+  "portaldoors.linked": "The two doors are now linked.",
+  "portaldoors.partner_gone": "The other door is gone.",
+  "portaldoors.both_gone": "Both doors are gone. You are thrown out where one stood."
+}

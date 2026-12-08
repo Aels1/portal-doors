@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/door_top_left_open", "textures": {"bottom": "portaldoors:block/linked_door_bottom", "top": "portaldoors:block/linked_door_top"}}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:survives_explosion" }],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "portaldoors:linked_door",
+          "conditions": [
+            { "condition": "minecraft:block_state_property", "block": "portaldoors:linked_door", "properties": { "half": "lower" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

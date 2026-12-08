@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": ["DED"],
+  "key": { "D": "#minecraft:wooden_doors", "E": "minecraft:ender_pearl" },
+  "result": { "id": "portaldoors:linked_door", "count": 2 }
+}

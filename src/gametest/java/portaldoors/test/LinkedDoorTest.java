@@ -1,9 +1,23 @@
 package portaldoors.test;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
+
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -35,18 +49,41 @@ public class LinkedDoorTest {
 
 		helper.assertTrue(!DoorLinks.place(level, a, player.getUUID()), "first door should wait");
 		helper.assertTrue(DoorLinks.place(level, b, player.getUUID()), "second door should link");
-		helper.assertTrue(server.getLevel(Tunnel.DIMENSION) != null, "tunnel dimension did not load; levels=" + server.levelKeys()
-				+ " types=" + server.registryAccess().lookup(Registries.DIMENSION_TYPE).map(r -> r.containsKey(PortalDoors.id("tunnel")))
-				+ " stems=" + server.registryAccess().lookup(Registries.LEVEL_STEM).map(r -> r.keySet().toString()));
+		checkDimensionFile(helper, server);
+		ResourceKey<Level> realTunnel = Tunnel.DIMENSION;
+		Tunnel.DIMENSION = Level.NETHER;
 
-		// Tunnel travel: walk north to south through door A, then out of the far end.
-		walk(player, level, Vec3.atBottomCenterOf(a).add(0, 0, -0.3), Vec3.atBottomCenterOf(a).add(0, 0, 0.1));
-		helper.assertTrue(player.level().dimension().equals(Tunnel.DIMENSION), "player should be in the tunnel");
-		Vec3 inside = player.position();
-		step(player, new Vec3(inside.x, inside.y, 11.3));
-		step(player, new Vec3(inside.x, inside.y, 11.7));
-		helper.assertTrue(player.level() == level, "player should have left the tunnel");
-		helper.assertTrue(player.position().distanceTo(Vec3.atBottomCenterOf(b)) < 1.5, "player should be at door B");
+		try {
+			// Walk through door A, then out of the far end to door B.
+			enterTunnel(helper, player, level, a);
+			leaveFarEnd(player);
+			expectAt(helper, player, level, b, "far end should lead to door B");
+
+			// Turn back: the near end returns you to door A.
+			enterTunnel(helper, player, level, a);
+			leaveNearEnd(player);
+			expectAt(helper, player, level, a, "near end should lead back to door A");
+
+			// One door breaks while you are inside: leave by the other.
+			enterTunnel(helper, player, level, a);
+			level.setBlock(b, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			leaveFarEnd(player);
+			helper.assertTrue(player.level().dimension().equals(Tunnel.DIMENSION), "far end should be sealed");
+			leaveNearEnd(player);
+			expectAt(helper, player, level, a, "should escape by door A");
+
+			// Both doors break: you are put out where one stood.
+			door(level, b);
+			enterTunnel(helper, player, level, a);
+			level.setBlock(a, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			level.setBlock(b, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			Travel.tickPlayer(player);
+			expectAt(helper, player, level, b, "should be thrown out where door B stood");
+			door(level, a);
+			door(level, b);
+		} finally {
+			Tunnel.DIMENSION = realTunnel;
+		}
 
 		// Instant travel.
 		server.overworld().getGameRules().set(PortalDoors.instantTravel, true, server);
@@ -62,6 +99,39 @@ public class LinkedDoorTest {
 
 		player.discard();
 		helper.succeed();
+	}
+
+	/** Decodes the tunnel dimension with the same codec the game uses when it opens a world. */
+	private static void checkDimensionFile(GameTestHelper helper, MinecraftServer server) {
+		try (InputStream in = LinkedDoorTest.class.getResourceAsStream("/data/portaldoors/dimension/tunnel.json")) {
+			JsonElement json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+			DataResult<LevelStem> result = LevelStem.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, server.registryAccess()), json);
+			helper.assertTrue(result.result().isPresent(), "bad tunnel dimension: " + result.error());
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	private static void enterTunnel(GameTestHelper helper, ServerPlayer player, ServerLevel level, BlockPos door) {
+		walk(player, level, Vec3.atBottomCenterOf(door).add(0, 0, -0.3), Vec3.atBottomCenterOf(door).add(0, 0, 0.1));
+		helper.assertTrue(player.level().dimension().equals(Tunnel.DIMENSION), "player should be in the tunnel");
+	}
+
+	private static void leaveFarEnd(ServerPlayer player) {
+		Vec3 inside = player.position();
+		step(player, new Vec3(inside.x, inside.y, 11.3));
+		step(player, new Vec3(inside.x, inside.y, 11.7));
+	}
+
+	private static void leaveNearEnd(ServerPlayer player) {
+		Vec3 inside = player.position();
+		step(player, new Vec3(inside.x, inside.y, 0.7));
+		step(player, new Vec3(inside.x, inside.y, 0.3));
+	}
+
+	private static void expectAt(GameTestHelper helper, ServerPlayer player, ServerLevel level, BlockPos door, String message) {
+		helper.assertTrue(player.level() == level && player.position().distanceTo(Vec3.atBottomCenterOf(door)) < 1.5,
+				message + " (at " + player.position() + " in " + player.level().dimension() + ")");
 	}
 
 	private static void door(ServerLevel level, BlockPos pos) {

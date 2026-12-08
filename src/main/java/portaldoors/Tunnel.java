@@ -26,7 +26,8 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 
 /** The short, narrow passage between two linked doors. Each trip gets its own copy. */
 public final class Tunnel {
-	public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, PortalDoors.id("tunnel"));
+	// Not final: the test server cannot create custom dimensions, so tests borrow another one.
+	public static ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, PortalDoors.id("tunnel"));
 
 	private static final int LENGTH = 12;
 	private static final int FLOOR = 64;

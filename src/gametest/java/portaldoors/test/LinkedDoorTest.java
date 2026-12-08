@@ -3,6 +3,7 @@ package portaldoors.test;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -34,7 +35,9 @@ public class LinkedDoorTest {
 
 		helper.assertTrue(!DoorLinks.place(level, a, player.getUUID()), "first door should wait");
 		helper.assertTrue(DoorLinks.place(level, b, player.getUUID()), "second door should link");
-		helper.assertTrue(server.getLevel(Tunnel.DIMENSION) != null, "tunnel dimension did not load");
+		helper.assertTrue(server.getLevel(Tunnel.DIMENSION) != null, "tunnel dimension did not load; levels=" + server.levelKeys()
+				+ " types=" + server.registryAccess().lookup(Registries.DIMENSION_TYPE).map(r -> r.containsKey(PortalDoors.id("tunnel")))
+				+ " stems=" + server.registryAccess().lookup(Registries.LEVEL_STEM).map(r -> r.keySet().toString()));
 
 		// Tunnel travel: walk north to south through door A, then out of the far end.
 		walk(player, level, Vec3.atBottomCenterOf(a).add(0, 0, -0.3), Vec3.atBottomCenterOf(a).add(0, 0, 0.1));
